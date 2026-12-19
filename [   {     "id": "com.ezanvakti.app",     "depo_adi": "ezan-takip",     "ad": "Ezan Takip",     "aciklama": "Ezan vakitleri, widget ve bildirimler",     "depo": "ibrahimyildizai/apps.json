@@ -1,0 +1,12 @@
+[
+  {
+    "id": "com.ezanvakti.app",
+    "depo_adi": "ezan-takip",
+    "ad": "Ezan Takip",
+    "aciklama": "Ezan vakitleri, widget ve bildirimler",
+    "depo": "ibrahimyildizai/uygulama-takip",
+    "surum": "0.0.0",
+    "etiket": "",
+    "apk": "ezan_takip_{surum}.apk"
+  }
+]
