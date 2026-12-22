@@ -1,0 +1,39 @@
+name: Temizle
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_tut:
+        description: "Tutulacak en yeni artifact sayısı"
+        default: "2"
+      run_tut:
+        description: "Tutulacak en yeni çalışma sayısı"
+        default: "10"
+permissions:
+  actions: write
+  contents: read
+jobs:
+  temizle:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ART_TUT: ${{ inputs.artifact_tut }}
+      RUN_TUT: ${{ inputs.run_tut }}
+    steps:
+      - name: Eski artifact'ları sil
+        run: |
+          KEEP=${ART_TUT:-2}
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | [.id, .created_at] | @tsv' \
+            | sort -t $'\t' -k2,2 -r | tail -n +$((KEEP+1)) | cut -f1 \
+            | while read -r id; do
+                gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" --silent && echo "artifact silindi: $id" || echo "silinemedi: $id"
+              done
+      - name: Eski çalışmaları sil
+        run: |
+          KEEP=${RUN_TUT:-10}
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs?per_page=100" \
+            --jq '.workflow_runs[] | select(.status == "completed") | [.id, .created_at] | @tsv' \
+            | sort -t $'\t' -k2,2 -r | tail -n +$((KEEP+1)) | cut -f1 \
+            | while read -r id; do
+                gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/runs/$id" --silent && echo "çalışma silindi: $id" || echo "silinemedi: $id"
+              done
