@@ -1,0 +1,52 @@
+name: Build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.7
+      - name: Surumu oku
+        run: |
+          VER=$(grep -oP 'val verName = "\K[^"]+' app/build.gradle.kts)
+          if [ -z "$VER" ]; then echo "HATA: verName okunamadi"; exit 1; fi
+          echo "VER=$VER" >> "$GITHUB_ENV"
+      - name: Imza anahtarini hazirla
+        env:
+          KS: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KS" ]; then echo "HATA: KEYSTORE_BASE64 secret eksik"; exit 1; fi
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+      - name: Derle
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle assembleRelease
+      - name: Imzayi dogrula (debug imza ise dur)
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          APKSIGNER=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)/apksigner
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          echo "APK: $APK"
+          "$APKSIGNER" verify --print-certs "$APK" | tee cert.txt
+          if grep -qi "Android Debug" cert.txt; then echo "HATA: debug imza"; exit 1; fi
+      - name: Kanala taslak yukle
+        env:
+          GH_TOKEN: ${{ secrets.UT_TOKEN }}
+          REPO: ibrahimyildizai/uygulama-takip
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "HATA: UT_TOKEN secret eksik"; exit 1; fi
+          TAG="bildirim-takip-v$VER"
+          DURUM=$(gh release view "$TAG" --repo "$REPO" --json isDraft -q .isDraft 2>/dev/null || true)
+          if [ "$DURUM" = "false" ]; then echo "HATA: $VER zaten yayinda, surumu artir"; exit 1; fi
+          if [ "$DURUM" = "true" ]; then gh release delete "$TAG" --repo "$REPO" -y; fi
+          cp "$(ls app/build/outputs/apk/release/*.apk | head -1)" "bildirim_takip_$VER.apk"
+          gh release create "$TAG" "bildirim_takip_$VER.apk" --repo "$REPO" --draft --title "Bildirim Takip $VER" --notes "Bildirim Takip $VER"
