@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Uygulama Takip</title>
+<style>
+:root{--bg:#141a21;--yuz:#1d252f;--yuz2:#26313d;--yazi:#e8edf2;--soluk:#93a1b0;--vurgu:#e0a63a;--tamam:#4fb39a;--hata:#e0675a;--cizgi:#303c49;--r:14px;--fs:16px}
+:root[data-tema="acik"]{--bg:#f1f3f5;--yuz:#fff;--yuz2:#e6eaee;--yazi:#1b232c;--soluk:#5c6b7a;--vurgu:#b57a0e;--tamam:#1f7f68;--hata:#c0392b;--cizgi:#d3dae0}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--yazi);font:var(--fs)/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:14px 16px;background:var(--bg);border-bottom:1px solid var(--cizgi)}
+header h1{font-size:1.25em;font-weight:700;letter-spacing:-.01em;flex:1}
+header h1 small{display:block;font-size:.62em;font-weight:400;color:var(--soluk)}
+button{font:inherit;color:inherit;border:0;background:var(--yuz2);padding:10px 14px;border-radius:999px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--vurgu);outline-offset:2px}
+button.ana{background:var(--vurgu);color:#1a1405;font-weight:600}
+button.tamam{background:var(--tamam);color:#06251d;font-weight:600}
+button.ikon{width:42px;height:42px;padding:0;font-size:1.1em}
+button:disabled{opacity:.5}
+main{padding:14px 16px 90px;display:grid;gap:12px;max-width:640px;margin:0 auto}
+.kart{background:var(--yuz);border-radius:var(--r);padding:14px;border-left:4px solid var(--cizgi)}
+.kart.guncel{border-left-color:var(--tamam)}
+.kart.yeni{border-left-color:var(--vurgu)}
+.kart.kurulu-degil{border-left-color:var(--soluk)}
+.kart h2{font-size:1.05em;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.kart h2 span{font-size:.78em;font-weight:500;color:var(--soluk)}
+.kart p{color:var(--soluk);font-size:.9em;margin:4px 0 10px}
+.surum{display:flex;gap:14px;font-size:.88em;color:var(--soluk);margin-bottom:10px;flex-wrap:wrap}
+.surum b{color:var(--yazi);font-weight:600}
+.satir{display:flex;gap:8px;flex-wrap:wrap}
+.bos,.durum{color:var(--soluk);text-align:center;padding:30px 10px}
+.durum.hata{color:var(--hata)}
+dialog{border:0;border-radius:20px;background:var(--yuz);color:var(--yazi);padding:20px;width:min(92vw,420px);max-height:86vh;overflow:auto}
+dialog::backdrop{background:#000a}
+dialog h3{font-size:1.15em;margin-bottom:6px}
+dialog .alt{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+dialog .alt button.metin{background:none;color:var(--vurgu)}
+label.sec{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--cizgi)}
+label.sec input{width:22px;height:22px;accent-color:var(--vurgu)}
+label.sec small{display:block;color:var(--soluk)}
+.alan{display:grid;gap:4px;margin:10px 0}
+.alan span{font-size:.85em;color:var(--soluk)}
+input,select,textarea{font:inherit;color:inherit;background:var(--yuz2);border:1px solid var(--cizgi);border-radius:10px;padding:10px;width:100%}
+details{border-bottom:1px solid var(--cizgi);padding:6px 0}
+summary{cursor:pointer;padding:8px 0;font-weight:600}
+ul.liste{padding-left:20px;color:var(--soluk);font-size:.9em}
+ul.cek{list-style:none;padding:0;font-size:.92em}
+ul.cek li{padding:4px 0}
+pre{background:var(--yuz2);padding:10px;border-radius:10px;overflow:auto;font-size:.8em}
+#bildirim{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--yazi);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:.9em;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:20}
+#bildirim.goster{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.kart{border-left:0;padding:16px;border-radius:20px}
+.kart .ust{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.kart .bas{flex:1;min-width:0}
+.kart .bas .surum{margin:2px 0 0}
+.ik{width:48px;height:48px;border-radius:14px;background:var(--yuz2);display:grid;place-items:center;font-weight:700;font-size:1.25em;color:var(--vurgu);flex:none}
+.rozet{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:.95em;flex:none}
+.rozet.guncel{background:var(--tamam);color:#06251d}
+.rozet.yeni{border:2px solid var(--vurgu);color:var(--vurgu)}
+.rozet.kurulu-degil{border:2px solid var(--soluk);color:var(--soluk)}
+.tam{flex:1;border-radius:12px;padding:12px;font-weight:600;text-align:center}
+.tam.mavi{background:#2f5fb3;color:#fff}
+.tam.yesil{background:var(--tamam);color:#06251d}
+.tam.sari{background:var(--vurgu);color:#1a1405}
+.bant{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:20px;background:color-mix(in srgb,var(--vurgu) 16%,var(--yuz))}
+.bant b{flex:1}
+.bant .halka{width:26px;height:26px;border:2px solid var(--vurgu);border-radius:50%;display:grid;place-items:center;color:var(--vurgu);font-size:.9em}
+dialog{border-radius:28px;padding:24px}
+label.sec{border-bottom:0}
+label.sec .ad{flex:1;min-width:0}
+label.sec input{order:3;flex:none}
+dialog .alt button.ana{border-radius:999px;padding:12px 24px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Uygulama Takip<small id="altbaslik">Uygulamalarım</small></h1>
+  <button class="ikon" id="btnYenile" aria-label="Listeyi yenile">&#8635;</button>
+  <button class="ikon" id="btnAyar" aria-label="Ayarlar">&#9881;</button>
+</header>
+<main id="liste"><div class="durum">Yükleniyor...</div></main>
+<div id="bildirim" role="status"></div>
+
+<!-- Güncellemeler penceresi -->
+<dialog id="dlgGuncelle">
+  <h3>Güncellemeler mevcut</h3>
+  <p id="gSayi" style="color:var(--soluk)"></p>
+  <div id="gListe"></div>
+  <div class="alt">
+    <button class="metin" id="gBirDahaGosterme">Bir daha gösterme</button>
+    <button class="metin" id="gBugunAtla">Bugün atla</button>
+    <button class="metin" id="gIptal">İptal</button>
+    <button class="ana" id="gOnay">Güncelle</button>
+  </div>
+</dialog>
+
+<!-- Ayarlar -->
+<dialog id="dlgAyar">
+  <h3>Ayarlar</h3>
+  <details open><summary>Kanal</summary>
+    <div class="alan"><span>GitHub kullanıcı adı</span><input id="aKullanici" autocapitalize="off" autocomplete="off"></div>
+    <div class="alan"><span>Depo adı</span><input id="aDepo" autocapitalize="off" autocomplete="off"></div>
+    <div class="alan"><span>Liste adresi (boşsa otomatik oluşur)</span><input id="aUrl" autocapitalize="off" autocomplete="off" placeholder="https://raw.githubusercontent.com/.../apps.json"></div>
+  </details>
+  <details><summary>Görünüm</summary>
+    <div class="alan"><span>Tema</span><select id="aTema"><option value="koyu">Koyu</option><option value="acik">Açık</option></select></div>
+    <div class="alan"><span>Yazı boyutu: <b id="fsDeger"></b> px</span><input type="range" id="aFs" min="13" max="22" step="1"></div>
+  </details>
+  <details><summary>Yedekleme</summary>
+    <p style="color:var(--soluk);font-size:.9em;margin:6px 0">Ayarlarını tek dosyada saklar ve geri yükler.</p>
+    <div class="satir"><button id="btnDisa">Ayarları dışa aktar</button><button id="btnIce">İçe aktar</button></div>
+    <input type="file" id="dosyaIce" accept="application/json" hidden>
+  </details>
+  <details id="dHakkinda"><summary>Hakkında</summary>
+    <p id="hSurum" style="color:var(--soluk)"></p>
+    <p style="color:var(--soluk);font-size:.9em">Kendi uygulamalarını tek yerden indirir ve güncellemeleri takip eder.</p>
+  </details>
+  <div id="devAlan" hidden>
+    <details open><summary>Geliştirici</summary>
+      <div class="satir" style="margin:8px 0">
+        <button id="btnOrnek">Örnek liste dosyasını göster</button>
+        <button id="btnGelKapat">Geliştirici menüsünü kapat</button>
+        <button id="btnSifreDegis">Şifreyi değiştir</button>
+      </div>
+      <pre id="ornekJson" hidden></pre>
+    </details>
+    <details open><summary>Yayınla</summary>
+      <div class="alan"><span>Yayın token'ı (yalnız bu telefonda saklanır)</span><input type="password" id="yToken" autocomplete="off"></div>
+      <div class="satir"><button id="btnToken">Token'ı kaydet</button><button class="ana" id="btnTaslak">Bekleyenleri göster</button></div>
+      <div id="yListe"></div>
+    </details>
+    <details><summary>Güncelleme günlüğü</summary>
+      <ul class="liste">
+        <li><b>0.1.3</b> Geliştirici menüsüne Yayınla eklendi: taslak sürümler onayla yayınlanır, apps.json güncellenir.</li>
+        <li><b>0.1.2</b> Kurulumdan dönünce liste otomatik yenilenir (kurulu sürüm güncellenir).</li>
+        <li><b>0.1.1</b> Ana ekran ve güncelleme penceresi yenilendi (üstte güncelleme bandı, simgeli kartlar, Tümünü güncelle); indirme adresi apps.json "etiket" alanından okunuyor.</li>
+        <li><b>0.1.0</b> İlk iskelet: liste, sürüm karşılaştırma, güncelleme penceresi, ayarlar, gizli geliştirici menüsü, dışa/içe aktarma.</li>
+      </ul>
+    </details>
+    <details><summary>Çeklist</summary>
+      <ul class="cek" id="cek"></ul>
+    </details>
+  </div>
+  <div class="alt"><button class="ana" id="aKapat">Kaydet ve kapat</button></div>
+</dialog>
+
+<script>
+"use strict";
+const SURUM = "0.1.3";
+const $ = s => document.querySelector(s);
+const K = {ayar:"ut_ayar", atla:"ut_atla", gosterme:"ut_gosterme", devSifre:"ut_devsifre", cek:"ut_cek"};
+const varsayilan = {kullanici:"", depo:"uygulama-takip", url:"", tema:"koyu", fs:16};
+let ayar = {...varsayilan, ...oku(K.ayar, {})};
+let uygulamalar = [];
+let devAcik = false;
+
+function oku(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+function yaz(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function duyur(m){ const b=$("#bildirim"); b.textContent=m; b.classList.add("goster"); clearTimeout(duyur.t); duyur.t=setTimeout(()=>b.classList.remove("goster"),2800); }
+function kapsa(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* Sürüm karşılaştırma: 1.2.10 > 1.2.9 */
+function karsilastir(a, b){
+  const p = s => String(s||"0").replace(/^v/i,"").split(/[.\-]/).map(x=>parseInt(x,10)||0);
+  const x=p(a), y=p(b);
+  for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d>0?1:-1; }
+  return 0;
+}
+
+/* Telefon köprüsü: yoksa tarayıcı yedeğiyle çalışır */
+function kuruluSurum(paket){
+  try{ if(window.Android && Android.getInstalledVersion) return Android.getInstalledVersion(paket) || ""; }catch(e){}
+  return oku("ut_kurulu_"+paket, "");
+}
+function apkAdresi(u){
+  const ad = (u.apk||"").replace("{surum}", u.surum);
+  return `https://github.com/${u.depo}/releases/download/${u.etiket||("v"+u.surum)}/${ad}`;
+}
+function indirKur(u){
+  const url = apkAdresi(u);
+  try{ if(window.Android && Android.installApk){ Android.installApk(url, u.id, u.surum); duyur(u.ad+" indiriliyor"); return; } }catch(e){}
+  window.open(url, "_blank");
+  yaz("ut_kurulu_"+u.id, u.surum);
+  duyur("İndirme tarayıcıda açıldı");
+}
+function ac(u){
+  try{ if(window.Android && Android.openApp){ Android.openApp(u.id); return; } }catch(e){}
+  duyur("Açmak için telefondaki uygulamayı kullan");
+}
+
+function listeAdresi(){
+  if(ayar.url.trim()) return ayar.url.trim();
+  if(!ayar.kullanici.trim()) return "";
+  return `https://raw.githubusercontent.com/${ayar.kullanici.trim()}/${ayar.depo.trim()||"uygulama-takip"}/main/apps.json`;
+}
+
+async function yukle(){
+  const adr = listeAdresi();
+  const kutu = $("#liste");
+  if(!adr){ kutu.innerHTML = '<div class="bos">Ayarlar &gt; Kanal bölümüne GitHub kullanıcı adını yaz.</div>'; return; }
+  kutu.innerHTML = '<div class="durum">Yükleniyor...</div>';
+  try{
+    const r = await fetch(adr + (adr.includes("?")?"&":"?") + "t=" + Date.now(), {cache:"no-store"});
+    if(!r.ok) throw new Error("Liste alınamadı (" + r.status + ")");
+    const j = await r.json();
+    uygulamalar = Array.isArray(j) ? j : (j.uygulamalar || []);
+    yaz("ut_onbellek", uygulamalar);
+  }catch(e){
+    uygulamalar = oku("ut_onbellek", []);
+    if(!uygulamalar.length){ kutu.innerHTML = `<div class="durum hata">${kapsa(e.message)}. Kullanıcı adını, depo adını ve internetini kontrol et.</div>`; return; }
+    duyur("Çevrimdışı: son kayıtlı liste");
+  }
+  ciz();
+  guncellemeKontrol(false);
+}
+
+function durumu(u){
+  const k = kuruluSurum(u.id);
+  if(!k) return "kurulu-degil";
+  return karsilastir(u.surum, k) > 0 ? "yeni" : "guncel";
+}
+function ciz(){
+  const kutu = $("#liste");
+  if(!uygulamalar.length){ kutu.innerHTML = '<div class="bos">Listede uygulama yok. Depodaki apps.json dosyasına ekle.</div>'; return; }
+  kutu.innerHTML = uygulamalar.map((u,i)=>{
+    const d = durumu(u), k = kuruluSurum(u.id);
+    const rozet = d==="yeni" ? "&uarr;" : d==="guncel" ? "&#10003;" : "&darr;";
+    const dugme = d==="yeni" ? `<button class="tam sari" data-i="${i}" data-e="kur">Güncelle</button><button class="tam" data-i="${i}" data-e="ac">Aç</button>`
+      : d==="guncel" ? `<button class="tam yesil" data-i="${i}" data-e="ac">Aç</button>`
+      : `<button class="tam mavi" data-i="${i}" data-e="kur">İndir</button>`;
+    return `<section class="kart ${d}"><div class="ust"><div class="ik">${kapsa((u.ad||"?").trim().charAt(0).toUpperCase())}</div>
+      <div class="bas"><h2>${kapsa(u.ad)}</h2><div class="surum"><span>Kurulu: <b>${kapsa(k||"-")}</b></span><span>Son sürüm: <b>${kapsa(u.surum)}</b></span></div></div>
+      <div class="rozet ${d}">${rozet}</div></div>
+      <p>${kapsa(u.aciklama||"")}</p>
+      <div class="satir">${dugme}</div></section>`;
+  }).join("");
+  const n = uygulamalar.filter(u=>durumu(u)==="yeni").length;
+  if(n) kutu.insertAdjacentHTML("afterbegin", `<div class="bant"><span class="halka">&uarr;</span><b>${n} güncelleme mevcut</b><button class="ana" data-e="hepsi">Tümünü güncelle</button></div>`);
+  $("#altbaslik").textContent = n ? `${n} güncelleme bekliyor` : "Her şey güncel";
+}
+$("#liste").addEventListener("click", e=>{
+  const b = e.target.closest("button[data-e]"); if(!b) return;
+  if(b.dataset.e==="hepsi"){ guncellemeKontrol(true); return; }
+  const u = uygulamalar[+b.dataset.i];
+  b.dataset.e==="kur" ? indirKur(u) : ac(u);
+});
+
+/* Güncellemeler penceresi */
+function guncellemeKontrol(zorla){
+  const bekleyen = uygulamalar.filter(u=>durumu(u)==="yeni");
+  if(!bekleyen.length){ if(zorla) duyur("Güncelleme yok"); return; }
+  const bugun = new Date().toISOString().slice(0,10);
+  if(!zorla){
+    if(oku(K.gosterme,false)) return;
+    if(oku(K.atla,"")===bugun) return;
+  }
+  $("#gSayi").textContent = `${bekleyen.length} uygulama için güncelleme mevcut. Şimdi güncellemek ister misin?`;
+  $("#gListe").innerHTML = bekleyen.map((u,i)=>`<label class="sec"><div class="ik">${kapsa((u.ad||"?").trim().charAt(0).toUpperCase())}</div><div class="ad">${kapsa(u.ad)}<small>v${kapsa(kuruluSurum(u.id))} &rarr; v${kapsa(u.surum)}</small></div><input type="checkbox" checked data-id="${kapsa(u.id)}"></label>`).join("");
+  sayacGuncelle();
+  if(!$("#dlgGuncelle").open) $("#dlgGuncelle").showModal();
+}
+function sayacGuncelle(){
+  const n = document.querySelectorAll("#gListe input:checked").length;
+  $("#gOnay").textContent = `Güncelle (${n})`; $("#gOnay").disabled = !n;
+}
+$("#gListe").addEventListener("change", sayacGuncelle);
+$("#gOnay").onclick = ()=>{
+  const idler = [...document.querySelectorAll("#gListe input:checked")].map(x=>x.dataset.id);
+  $("#dlgGuncelle").close();
+  idler.forEach((id,i)=>{ const u=uygulamalar.find(x=>x.id===id); if(u) setTimeout(()=>indirKur(u), i*600); });
+};
+$("#gIptal").onclick = ()=>$("#dlgGuncelle").close();
+$("#gBugunAtla").onclick = ()=>{ yaz(K.atla, new Date().toISOString().slice(0,10)); $("#dlgGuncelle").close(); };
+$("#gBirDahaGosterme").onclick = ()=>{ yaz(K.gosterme, true); $("#dlgGuncelle").close(); duyur("Pencere kapatıldı. Yenile düğmesinden açılır"); };
+
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && uygulamalar.length) ciz(); });
+
+/* Ayarlar */
+function uygula(){
+  document.documentElement.dataset.tema = ayar.tema;
+  document.documentElement.style.setProperty("--fs", ayar.fs+"px");
+}
+function ayarAc(){
+  $("#aKullanici").value = ayar.kullanici; $("#aDepo").value = ayar.depo; $("#aUrl").value = ayar.url;
+  $("#aTema").value = ayar.tema; $("#aFs").value = ayar.fs; $("#fsDeger").textContent = ayar.fs;
+  $("#hSurum").textContent = "Sürüm " + SURUM;
+  $("#devAlan").hidden = !devAcik;
+  $("#dlgAyar").showModal();
+}
+$("#btnAyar").onclick = ayarAc;
+$("#aFs").oninput = e=>{ $("#fsDeger").textContent = e.target.value; };
+$("#aKapat").onclick = ()=>{
+  ayar.kullanici = $("#aKullanici").value.trim(); ayar.depo = $("#aDepo").value.trim() || "uygulama-takip";
+  ayar.url = $("#aUrl").value.trim(); ayar.tema = $("#aTema").value; ayar.fs = +$("#aFs").value;
+  yaz(K.ayar, ayar); uygula(); $("#dlgAyar").close(); yukle();
+};
+$("#btnYenile").onclick = async ()=>{ await yukle(); guncellemeKontrol(true); };
+
+/* Yedekleme */
+$("#btnDisa").onclick = ()=>{
+  const veri = JSON.stringify({surum:SURUM, ayar}, null, 2);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([veri], {type:"application/json"}));
+  a.download = `uygulama_takip_ayar_${SURUM}.json`; a.click();
+};
+$("#btnIce").onclick = ()=>$("#dosyaIce").click();
+$("#dosyaIce").onchange = async e=>{
+  try{ const j = JSON.parse(await e.target.files[0].text()); ayar = {...varsayilan, ...j.ayar}; yaz(K.ayar, ayar); uygula(); ayarAc(); duyur("Ayarlar geri yüklendi"); }
+  catch(x){ duyur("Dosya okunamadı"); }
+};
+
+/* Gizli geliştirici menüsü: Hakkında'ya 7 dokunuş + şifre */
+async function ozet(s){ const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
+let dokunus = 0, dokTimer;
+$("#dHakkinda summary").addEventListener("click", async ()=>{
+  dokunus++; clearTimeout(dokTimer); dokTimer = setTimeout(()=>dokunus=0, 2500);
+  if(dokunus < 7) return;
+  dokunus = 0;
+  if(devAcik){ devAcik=false; $("#devAlan").hidden=true; duyur("Geliştirici menüsü kapandı"); return; }
+  const kayit = oku(K.devSifre, "");
+  if(!kayit){
+    const y = prompt("İlk kez: geliştirici şifresi belirle"); if(!y) return;
+    yaz(K.devSifre, await ozet(y)); devAcik = true;
+  }else{
+    const g = prompt("Geliştirici şifresi"); if(!g) return;
+    if(await ozet(g) !== kayit){ duyur("Şifre yanlış"); return; }
+    devAcik = true;
+  }
+  $("#devAlan").hidden = false; duyur("Geliştirici menüsü açıldı");
+});
+$("#btnGelKapat").onclick = ()=>{ devAcik=false; $("#devAlan").hidden=true; };
+$("#btnSifreDegis").onclick = async ()=>{ const y = prompt("Yeni geliştirici şifresi"); if(y){ yaz(K.devSifre, await ozet(y)); duyur("Şifre değişti"); } };
+$("#btnOrnek").onclick = ()=>{
+  const p = $("#ornekJson");
+  p.textContent = JSON.stringify([
+    {id:"com.ornek.gidertakip", ad:"Gider Takip", aciklama:"Gelir ve gider takibi", depo:"KULLANICI/gider-takip", surum:"0.9.38", apk:"GiderTakip_{surum}.apk"}
+  ], null, 2);
+  p.hidden = !p.hidden;
+};
+
+/* Yayınla: taslak Release'i onayla yayınlar, apps.json'u günceller. Token dışa aktarmaya girmez. */
+function kanal(){ return `https://api.github.com/repos/${ayar.kullanici.trim()}/${ayar.depo.trim()||"uygulama-takip"}`; }
+async function api(yol, secenek={}){
+  const r = await fetch(kanal()+yol, {...secenek, cache:"no-store", headers:{Authorization:"Bearer "+oku("ut_token",""), Accept:"application/vnd.github+json"}});
+  if(!r.ok) throw new Error("GitHub hatası " + r.status);
+  return r.json();
+}
+async function listeOku(){
+  const d = await api("/contents/apps.json?t="+Date.now());
+  const metin = new TextDecoder().decode(Uint8Array.from(atob(d.content.replace(/\s/g,"")), c=>c.charCodeAt(0)));
+  const json = JSON.parse(metin);
+  return {sha:d.sha, json, apps: Array.isArray(json) ? json : (json.uygulamalar || [])};
+}
+let bekleyenYayin = [];
+async function taslaklar(){
+  const kutu = $("#yListe");
+  if(!ayar.kullanici.trim() || !oku("ut_token","")){ duyur("Önce kullanıcı adı ve token kaydet"); return; }
+  kutu.textContent = "Yükleniyor...";
+  try{
+    const [rel, l] = [await api("/releases?per_page=100&t="+Date.now()), await listeOku()];
+    bekleyenYayin = rel.map(r=>{
+      const m = /^(.+)-v(\d+(\.\d+)+)$/.exec(r.tag_name); if(!m) return null;
+      const u = l.apps.find(x=>x.depo_adi===m[1]);
+      if(!r.draft && !(u && karsilastir(m[2], u.surum)>0)) return null;
+      return {r, ad:m[1], surum:m[2]};
+    }).filter(Boolean);
+    kutu.innerHTML = bekleyenYayin.map((b,i)=>`<div class="alan"><span>${kapsa(b.ad)} v${kapsa(b.surum)} (${b.r.draft?"taslak":"listeye eklenmemiş"})</span><button class="ana" data-y="${i}">Yayınla</button></div>`).join("") || "Bekleyen sürüm yok.";
+  }catch(e){ kutu.textContent = e.message; }
+}
+async function yayinla(b){
+  const l = await listeOku();
+  const u = l.apps.find(x=>x.depo_adi===b.ad);
+  if(!u) throw new Error("apps.json içinde " + b.ad + " girişi yok");
+  const apk = (u.apk||"").replace("{surum}", b.surum);
+  if(!(b.r.assets||[]).some(a=>a.name===apk)) throw new Error("Release içinde " + apk + " yok");
+  if(karsilastir(b.surum, u.surum) < 0) throw new Error("Listede daha yeni sürüm var: " + u.surum);
+  if(b.r.draft) await api("/releases/"+b.r.id, {method:"PATCH", body:JSON.stringify({draft:false, make_latest:"false"})});
+  u.surum = b.surum; u.etiket = b.r.tag_name;
+  const icerik = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(l.json, null, 2)+"\n")));
+  await api("/contents/apps.json", {method:"PUT", body:JSON.stringify({message:`${b.ad} v${b.surum} yayinlandi`, content:icerik, sha:l.sha})});
+}
+$("#btnToken").onclick = ()=>{
+  const t = $("#yToken").value.trim();
+  ayar.kullanici = $("#aKullanici").value.trim(); ayar.depo = $("#aDepo").value.trim() || "uygulama-takip"; yaz(K.ayar, ayar);
+  if(t){ yaz("ut_token", t); $("#yToken").value=""; duyur("Token kaydedildi"); }
+};
+$("#btnTaslak").onclick = taslaklar;
+$("#yListe").addEventListener("click", async e=>{
+  const d = e.target.closest("button[data-y]"); if(!d) return;
+  const b = bekleyenYayin[+d.dataset.y];
+  if(!confirm(`${b.ad} v${b.surum} herkese açık yayınlansın mı?`)) return;
+  d.disabled = true;
+  try{ await yayinla(b); alert("Yayınlandı"); }catch(x){ alert(x.message); }
+  taslaklar();
+});
+
+/* Çeklist */
+const cekMadde = ["Kanal deposu (uygulama-takip) açıldı","apps.json yüklendi","Liste ve sürüm karşılaştırma testi","Güncelleme penceresi testi","APK indirme/kurma köprüsü (Android)","Aynı imza anahtarı kontrolü","Yeni sürüm bildirimi (günde 1)","Google hesabı yedekleme"];
+function cekCiz(){
+  const d = oku(K.cek, {});
+  $("#cek").innerHTML = cekMadde.map((m,i)=>`<li><label><input type="checkbox" data-c="${i}" ${d[i]?"checked":""}> ${kapsa(m)}</label></li>`).join("");
+}
+$("#cek").addEventListener("change", e=>{ const d=oku(K.cek,{}); d[e.target.dataset.c]=e.target.checked; yaz(K.cek,d); });
+
+uygula(); cekCiz(); yukle();
+</script>
+</body>
+</html>
