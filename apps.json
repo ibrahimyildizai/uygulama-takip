@@ -1,6 +1,15 @@
 [
-    {"id":"com.bildirimtakip.app","depo_adi":"bildirim-takip","ad":"Bildirim Takip","aciklama":"Bildirim ve SMS aktarımı","depo":"ibrahimyildizai/uygulama-takip","surum":"0","etiket":"","apk":"bildirim_takip_{surum}.apk"},
-    {
+  {
+    "id": "com.bildirimtakip.app",
+    "depo_adi": "bildirim-takip",
+    "ad": "Bildirim Takip",
+    "aciklama": "Bildirim ve SMS aktarımı",
+    "depo": "ibrahimyildizai/uygulama-takip",
+    "surum": "1.3.30",
+    "etiket": "bildirim-takip-v1.3.30",
+    "apk": "bildirim_takip_{surum}.apk"
+  },
+  {
     "id": "com.ezanvakti.app",
     "depo_adi": "ezan-takip",
     "ad": "Ezan Takip",
